@@ -19,32 +19,41 @@ jobs:
           cache: 'npm'
 
       - name: Install Dependencies
-        run: npm ci
+        run: npm ci --legacy-peer-deps
 
-      - name: Build Web Assets
-        run: npm run build
+      - name: Build Web Assets & Sync iOS
+        run: |
+          npm run build
+          npx cap sync ios
 
-      - name: Build Xcode Project
+      - name: Build Clean Release Xcode Project (No Debug Dylibs)
         run: |
           xcodebuild -project ios/App/App.xcodeproj \
             -scheme App \
-            -configuration Debug \
+            -configuration Release \
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
             -derivedDataPath build \
+            ENABLE_DEBUG_DYLIB=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
             build
 
-      - name: Package .ipa for Sideloading
+      - name: Package Clean Release .ipa for 3uTools / Sideloadly Signing
         run: |
           mkdir -p Payload
-          cp -r build/Build/Products/Debug-iphoneos/App.app Payload/
-          zip -r AYXA_Planner_Pro.ipa Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          rm -rf Payload/App.app/_CodeSignature
+          rm -f Payload/App.app/embedded.mobileprovision
+          rm -f Payload/App.app/*.debug.dylib Payload/App.app/__preview.dylib
+          chmod +x Payload/App.app/App
+          zip -qry AYXA_Planner_Pro_Release.ipa Payload
           rm -rf Payload
 
-      - name: Upload Ready .ipa File
+      - name: Upload Clean Release .ipa File
         uses: actions/upload-artifact@v4
         with:
-          name: AYXA_Planner_Pro_iOS_Ready
-          path: AYXA_Planner_Pro.ipa
+          name: AYXA_Planner_Pro_iOS_Release_IPA
+          path: AYXA_Planner_Pro_Release.ipa
           if-no-files-found: error
