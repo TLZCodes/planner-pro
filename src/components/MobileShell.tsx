@@ -129,22 +129,22 @@ export function MobileShell({
   ];
 
   return (
-    <div dir={dir} className="min-h-screen bg-[#e5d7df] text-ink transition-colors dark:bg-[#120812] flex justify-center">
+    <div dir={dir} className="min-h-[100dvh] bg-canvas sm:bg-[#e5d7df] text-ink transition-colors dark:bg-canvas sm:dark:bg-[#120812] flex justify-center overflow-x-hidden">
       <div
         className={cn(
-          "relative w-full max-w-[430px] min-h-screen bg-canvas shadow-2xl pt-[env(safe-area-inset-top,0px)]",
+          "relative w-full sm:max-w-[430px] min-h-[100dvh] bg-canvas sm:shadow-2xl pt-[env(safe-area-inset-top,0px)] overflow-x-hidden",
           shouldHideTabs ? "pb-0" : "pb-[calc(76px+env(safe-area-inset-bottom,12px))]"
         )}
       >
         {/* Main Content Area */}
-        <div className="min-h-screen flex flex-col justify-between">
+        <div className="min-h-[100dvh] flex flex-col justify-between">
           <div className="flex-1 w-full">{children}</div>
           {hideFooter === false && <AppFooter />}
         </div>
 
         {/* Fixed Bottom Navigation Bar - z-30 so all modals (z-50+) cover it completely */}
         {!shouldHideTabs && (
-          <nav className="fixed bottom-0 left-0 right-0 mx-auto max-w-[430px] z-30 flex h-[74px] items-center justify-around border-t border-border/80 bg-card px-3 pb-[env(safe-area-inset-bottom,6px)] shadow-[0_-6px_20px_rgba(0,0,0,0.12)] font-sans pointer-events-auto">
+          <nav className="fixed bottom-0 left-0 right-0 mx-auto w-full sm:max-w-[430px] z-30 flex min-h-[70px] items-center justify-around border-t border-border/80 bg-card/95 backdrop-blur-md px-3 pt-1.5 pb-[max(10px,env(safe-area-inset-bottom,10px))] shadow-[0_-6px_20px_rgba(0,0,0,0.12)] font-sans pointer-events-auto">
             {tabs.map(({ to, label, icon: Icon, fab, isActive }) => {
               if (fab) {
                 return (

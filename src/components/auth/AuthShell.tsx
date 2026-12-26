@@ -78,11 +78,13 @@ export function AuthShell({
       {/* Main Content Area */}
       <main className="w-full max-w-md mx-auto px-5 py-2 flex-1 flex flex-col justify-center">
         {(title || subtitle || brandTagline) && (
-          <div className="text-center mb-6">
+          <div className="text-center mb-5">
             <div className="inline-flex items-center justify-center mb-3">
-              <span className="grad-theme h-12 w-12 rounded-2xl flex items-center justify-center text-white text-xl font-black shadow-rose-sm">
-                A
-              </span>
+              <img
+                src="/logo.png"
+                alt="AYXA Planner Pro"
+                className="h-16 w-16 rounded-2xl shadow-rose object-cover ring-2 ring-pink-300/60"
+              />
             </div>
             {title && (
               <h1 className="text-2xl font-bold tracking-tight text-foreground">
