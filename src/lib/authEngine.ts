@@ -626,3 +626,7 @@ export function subscribeToAuthChanges(callback: (user: FirebaseUser | null) => 
   if (!auth) return () => {};
   return onAuthStateChanged(auth, callback);
 }
+
+// Backward-compatible aliases used by auth/verify-email.tsx
+export const verifyEmailWithCode = verifyEmailActionCode;
+export const resendVerificationEmail = resendEmailVerification;
