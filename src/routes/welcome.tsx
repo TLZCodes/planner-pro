@@ -68,10 +68,12 @@ function WelcomePage() {
 
       {/* Top Header: Language Switcher (strictly text, no national flags) */}
       <header className="w-full max-w-md mx-auto px-6 pt-5 pb-2 flex items-center justify-between z-10">
-        <div className="flex items-center gap-2">
-          <div className="h-9 w-9 rounded-2xl grad-theme flex items-center justify-center text-white font-black text-base shadow-rose-xs">
-            A
-          </div>
+        <div className="flex items-center gap-2.5">
+          <img
+            src="/logo.png"
+            alt="AYXA Planner Pro"
+            className="h-9 w-9 rounded-2xl object-cover shadow-rose-xs ring-1 ring-pink-300/60"
+          />
           <span className="font-bold text-sm tracking-tight font-display text-foreground">
             AYXA Planner
           </span>
@@ -93,9 +95,18 @@ function WelcomePage() {
       <main className="w-full max-w-md mx-auto px-6 py-4 flex-1 flex flex-col justify-center">
         {/* Hero Card */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-[11px] font-semibold text-primary mb-3">
-            <Sparkles className="h-3 w-3" />
-            <span>{t("becomingHer")}</span>
+          <div className="inline-flex items-center justify-center mb-4">
+            <img
+              src="/logo.png"
+              alt="AYXA Planner Pro"
+              className="h-20 w-20 rounded-3xl object-cover shadow-rose-md ring-2 ring-pink-300/60"
+            />
+          </div>
+          <div>
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-[11px] font-semibold text-primary mb-3">
+              <Sparkles className="h-3 w-3" />
+              <span>{t("becomingHer")}</span>
+            </div>
           </div>
           <h1 className="text-3xl font-extrabold tracking-tight text-foreground font-display leading-tight mb-2">
             {t("welcomeTitle")}
