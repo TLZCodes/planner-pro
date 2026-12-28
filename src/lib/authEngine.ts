@@ -2,6 +2,9 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
+  browserPopupRedirectResolver,
   signOut,
   sendPasswordResetEmail,
   confirmPasswordReset as firebaseConfirmPasswordReset,
@@ -362,6 +365,53 @@ export async function signInWithEmail(
   }
 }
 
+function isNativeCapacitorApp(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return Boolean((window as any)?.Capacitor?.isNativePlatform?.());
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Checks if the user just returned from a Google/Apple OAuth redirect flow.
+ */
+export async function checkPendingOAuthRedirect(): Promise<AuthActionResult<any>> {
+  if (!auth) return { ok: false, success: false };
+  try {
+    const result = await withTimeout(
+      getRedirectResult(auth, browserPopupRedirectResolver),
+      5000
+    );
+    if (!result?.user) return { ok: false, success: false };
+    const u = result.user;
+    const providerId = result.providerId || "";
+    const provider: "google" | "apple" = providerId.includes("apple") ? "apple" : "google";
+    if (u.email) {
+      saveLocalAccount({
+        uid: u.uid,
+        name: u.displayName || u.email.split("@")[0],
+        email: u.email.toLowerCase(),
+        passwordHash: `oauth_${provider}`,
+        provider,
+        createdAt: new Date().toISOString(),
+      });
+    }
+    return {
+      ok: true,
+      success: true,
+      data: u,
+      user: u,
+      email: u.email || "",
+      provider,
+    };
+  } catch (err: any) {
+    console.warn("[AYXA Auth] Redirect result check skipped:", err?.code || err?.message);
+    return { ok: false, success: false };
+  }
+}
+
 /**
  * Sign in / Sign up with Google Account via Firebase GoogleAuthProvider.
  */
@@ -376,12 +426,12 @@ export async function signInWithGoogle(): Promise<AuthActionResult<any>> {
       return {
         ok: false,
         success: false,
-        error: "خدمة Google غير متوفرة حالياً، يمكنكِ التسجيل بالبريد الإلكتروني.",
-        errorEn: "Google Sign-In is unavailable right now. Please sign in with Email.",
+        error: "خدمة Google غير متوفرة حالياً، يمكنكِ التسجيل بالبريد الإلكتروني مباشرة 🌸",
+        errorEn: "Google Sign-In is unavailable right now. You can sign up instantly with Email 🌸",
       };
     }
 
-    const result = await signInWithPopup(auth, googleProvider);
+    const result = await signInWithPopup(auth, googleProvider, browserPopupRedirectResolver);
     const u = result.user;
     if (u?.email) {
       saveLocalAccount({
@@ -406,20 +456,43 @@ export async function signInWithGoogle(): Promise<AuthActionResult<any>> {
     if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
       return { ok: false, success: false, code };
     }
-    if (code === "auth/unauthorized-domain" || code === "auth/operation-not-supported-in-this-environment") {
+    if (code === "auth/popup-blocked" && !isNativeCapacitorApp() && auth) {
+      try {
+        await signInWithRedirect(auth, googleProvider, browserPopupRedirectResolver);
+        return { ok: false, success: false, code: "redirecting" };
+      } catch {
+        // Fall through to clean message
+      }
+    }
+    if (
+      code === "auth/unauthorized-domain" ||
+      code === "auth/operation-not-supported-in-this-environment" ||
+      code === "auth/operation-not-allowed" ||
+      code === "auth/argument-error" ||
+      code === "auth/popup-blocked"
+    ) {
       return {
         ok: false,
         success: false,
-        error: "تسجيل الدخول عبر Google يتطلب تفعيل النطاق في Firebase Console، يمكنكِ التسجيل بالبريد الإلكتروني مباشرة الآن 🌸",
-        errorEn: "Google Sign-In requires authorizing this domain in Firebase Console. You can sign up instantly with Email right now 🌸",
+        error: "تسجيل الدخول السريع عبر Google يحتاج تفعيل النطاق داخل التطبيق، يمكنكِ التسجيل بالبريد الإلكتروني مباشرة في ثوانٍ 🌸",
+        errorEn: "Google Sign-In inside this mobile preview requires domain setup in Firebase Console. You can sign up instantly with Email right now 🌸",
+        code,
+      };
+    }
+    if (code === "auth/network-request-failed") {
+      return {
+        ok: false,
+        success: false,
+        error: "تحققي من اتصالكِ بالإنترنت ثم حاولي مجدداً، أو سجّلي بالبريد الإلكتروني 🌸",
+        errorEn: "Please check your internet connection and try again, or sign up with Email 🌸",
         code,
       };
     }
     return {
       ok: false,
       success: false,
-      error: "تعذر الاتصال بحساب Google حالياً. جربي التسجيل بالبريد الإلكتروني أو المحاولة مجدداً.",
-      errorEn: err?.message || "Could not connect to Google Sign-In. Please try Email sign-up.",
+      error: "تعذر إكمال الدخول عبر Google حالياً. يمكنكِ التسجيل بالبريد الإلكتروني بسهولة 🌸",
+      errorEn: "Could not complete Google Sign-In right now. Please sign up with Email 🌸",
       code,
     };
   } finally {
@@ -441,12 +514,12 @@ export async function signInWithApple(): Promise<AuthActionResult<any>> {
       return {
         ok: false,
         success: false,
-        error: "تسجيل الدخول عبر Apple غير متوفر حالياً، يمكنكِ التسجيل بالبريد الإلكتروني.",
-        errorEn: "Apple Sign-In is unavailable right now. Please sign in with Email.",
+        error: "تسجيل الدخول عبر Apple غير متوفر حالياً، يمكنكِ التسجيل بالبريد الإلكتروني مباشرة 🌸",
+        errorEn: "Apple Sign-In is unavailable right now. You can sign up instantly with Email 🌸",
       };
     }
 
-    const result = await signInWithPopup(auth, appleProvider);
+    const result = await signInWithPopup(auth, appleProvider, browserPopupRedirectResolver);
     const u = result.user;
     if (u?.email) {
       saveLocalAccount({
@@ -471,20 +544,43 @@ export async function signInWithApple(): Promise<AuthActionResult<any>> {
     if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
       return { ok: false, success: false, code };
     }
-    if (code === "auth/unauthorized-domain" || code === "auth/operation-not-allowed" || code === "auth/operation-not-supported-in-this-environment") {
+    if (code === "auth/popup-blocked" && !isNativeCapacitorApp() && auth) {
+      try {
+        await signInWithRedirect(auth, appleProvider, browserPopupRedirectResolver);
+        return { ok: false, success: false, code: "redirecting" };
+      } catch {
+        // Fall through to clean message
+      }
+    }
+    if (
+      code === "auth/unauthorized-domain" ||
+      code === "auth/operation-not-allowed" ||
+      code === "auth/operation-not-supported-in-this-environment" ||
+      code === "auth/argument-error" ||
+      code === "auth/popup-blocked"
+    ) {
       return {
         ok: false,
         success: false,
-        error: "تسجيل الدخول عبر Apple يتطلب تفعيل موفّر Apple في Firebase Console، يمكنكِ التسجيل بالبريد الإلكتروني مباشرة الآن 🌸",
+        error: "تسجيل الدخول عبر Apple يحتاج تفعيل موفّر Apple في Firebase Console، يمكنكِ التسجيل بالبريد الإلكتروني مباشرة الآن 🌸",
         errorEn: "Sign in with Apple requires enabling the Apple provider in Firebase Console. You can sign up instantly with Email right now 🌸",
+        code,
+      };
+    }
+    if (code === "auth/network-request-failed") {
+      return {
+        ok: false,
+        success: false,
+        error: "تحققي من اتصالكِ بالإنترنت ثم حاولي مجدداً، أو سجّلي بالبريد الإلكتروني 🌸",
+        errorEn: "Please check your internet connection and try again, or sign up with Email 🌸",
         code,
       };
     }
     return {
       ok: false,
       success: false,
-      error: "تعذر الاتصال بحساب Apple حالياً. جربي التسجيل بالبريد الإلكتروني أو المحاولة مجدداً.",
-      errorEn: err?.message || "Could not connect to Apple Sign-In. Please try Email sign-up.",
+      error: "تعذر إكمال الدخول عبر Apple حالياً. يمكنكِ التسجيل بالبريد الإلكتروني بسهولة 🌸",
+      errorEn: "Could not complete Apple Sign-In right now. Please sign up with Email 🌸",
       code,
     };
   } finally {

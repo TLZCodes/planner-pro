@@ -8,6 +8,7 @@ import {
   signInWithEmail,
   signInWithGoogle,
   signInWithApple,
+  checkPendingOAuthRedirect,
   validateEmail,
   isSafeRedirectUrl,
   isGoogleAuthConfigured,
@@ -72,13 +73,25 @@ function SignInPage() {
     name: string;
   } | null>(null);
 
-  // If already authenticated and setupDone, redirect to destination
+  // If already authenticated and setupDone, redirect to destination; also handle pending OAuth redirect
   useEffect(() => {
     if (!ready) return;
     if (state.session && !state.user?.isGuest && state.setupDone) {
       const target = redirect && isSafeRedirectUrl(redirect) ? redirect : "/";
       navigate({ to: target, replace: true });
+      return;
     }
+    let cancelled = false;
+    checkPendingOAuthRedirect().then((res) => {
+      if (cancelled || !res.success || !res.user) return;
+      const socialEmail = res.user.email || `oauth_${Date.now()}@ayxa.app`;
+      signIn(socialEmail, `oauth_${res.provider || "google"}`);
+      const target = redirect && isSafeRedirectUrl(redirect) ? redirect : "/";
+      navigate({ to: target, replace: true });
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [ready, state.session, state.user, state.setupDone, redirect, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {

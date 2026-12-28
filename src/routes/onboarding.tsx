@@ -178,7 +178,7 @@ function OnboardingPage() {
   return (
     <div
       dir={dir}
-      className="min-h-screen w-full bg-background text-foreground flex flex-col justify-between selection:bg-rose-200 selection:text-rose-900 relative overflow-x-hidden font-sans"
+      className="min-h-[100dvh] w-full bg-background text-foreground flex flex-col justify-between selection:bg-rose-200 selection:text-rose-900 relative overflow-x-clip font-sans"
       style={{
         paddingTop: "env(safe-area-inset-top, 0px)",
         paddingBottom: "env(safe-area-inset-bottom, 0px)",

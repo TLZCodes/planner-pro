@@ -9,6 +9,7 @@ import {
   signUpWithEmail,
   signInWithGoogle,
   signInWithApple,
+  checkPendingOAuthRedirect,
   validateEmail,
   validatePassword,
   isGoogleAuthConfigured,
@@ -77,7 +78,19 @@ function SignUpPage() {
     if (!ready) return;
     if (state.session && !state.user?.isGuest && state.setupDone) {
       navigate({ to: "/", replace: true });
+      return;
     }
+    let cancelled = false;
+    checkPendingOAuthRedirect().then((res) => {
+      if (cancelled || !res.success || !res.user) return;
+      const socialEmail = res.user.email || `oauth_${Date.now()}@ayxa.app`;
+      const socialName = res.user.displayName || socialEmail.split("@")[0] || "Beautiful Soul";
+      signUp({ name: socialName, email: socialEmail });
+      navigate({ to: "/onboarding", replace: true });
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [ready, state.session, state.user, state.setupDone, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {

@@ -129,10 +129,10 @@ export function MobileShell({
   ];
 
   return (
-    <div dir={dir} className="min-h-[100dvh] bg-canvas sm:bg-[#e5d7df] text-ink transition-colors dark:bg-canvas sm:dark:bg-[#120812] flex justify-center overflow-x-hidden">
+    <div dir={dir} className="min-h-[100dvh] bg-canvas sm:bg-[#e5d7df] text-ink transition-colors dark:bg-canvas sm:dark:bg-[#120812] flex justify-center overflow-x-clip">
       <div
         className={cn(
-          "relative w-full sm:max-w-[430px] min-h-[100dvh] bg-canvas sm:shadow-2xl pt-[env(safe-area-inset-top,0px)] overflow-x-hidden",
+          "relative w-full sm:max-w-[430px] min-h-[100dvh] bg-canvas sm:shadow-2xl pt-[env(safe-area-inset-top,0px)] overflow-x-clip",
           shouldHideTabs ? "pb-0" : "pb-[calc(76px+env(safe-area-inset-bottom,12px))]"
         )}
       >

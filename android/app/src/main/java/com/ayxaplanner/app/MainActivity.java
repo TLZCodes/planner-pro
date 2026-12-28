@@ -22,6 +22,9 @@ public class MainActivity extends BridgeActivity {
             settings.setAllowFileAccess(true);
             settings.setAllowContentAccess(true);
             settings.setJavaScriptEnabled(true);
+            settings.setJavaScriptCanOpenWindowsAutomatically(true);
+            webView.setVerticalScrollBarEnabled(true);
+            webView.setScrollContainer(true);
         }
     }
 }
